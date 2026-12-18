@@ -176,6 +176,9 @@ HTML_PORTAL = """<!doctype html>
               <button class="menu-btn" id="navLogs" onclick="switchView('logs')">
                 <span>Lịch sử cập nhật IP</span>
               </button>
+              <button class="menu-btn" id="navDns" style="display:none;" onclick="switchView('dns')">
+                <span>Truy vấn DNS (Live)</span>
+              </button>
               <button class="menu-btn" id="navAdmin" style="display:none;" onclick="switchView('admin')">
                 <span>Quản trị hệ thống</span>
               </button>
@@ -388,6 +391,51 @@ HTML_PORTAL = """<!doctype html>
             </table>
           </div>
 
+          <div id="viewDns" class="card" style="display:none;">
+            <div class="card-title">
+              <span>Nhật ký truy vấn DNS (giống AdGuard)</span>
+              <div class="inline-group">
+                <label style="font-size:12px;display:flex;align-items:center;gap:5px;text-transform:none;cursor:pointer;">
+                  <input type="checkbox" id="chkDnsAuto" checked onchange="toggleDnsAuto()" /> Tự động (3s)
+                </label>
+                <button class="sm ghost" onclick="loadDnsLogs()">Làm mới</button>
+                <button class="sm danger" onclick="clearDnsLogs()">Xóa log</button>
+              </div>
+            </div>
+            <div class="toolbar">
+              <div class="toolbar-group">
+                Loại:
+                <select id="dnsFilterAction" onchange="renderDnsLogs()">
+                  <option value="">Tất cả</option>
+                  <option value="intercepted">Bẻ lái No-IP / DynDNS</option>
+                  <option value="authoritative">DDNS nội bộ</option>
+                  <option value="forwarded">Chuyển tiếp (1.1.1.1)</option>
+                  <option value="refused">Từ chối</option>
+                </select>
+              </div>
+              <div class="toolbar-group">
+                Tìm kiếm:
+                <input id="dnsSearch" placeholder="Domain hoặc IP client..." oninput="renderDnsLogs()" />
+              </div>
+            </div>
+            <div style="overflow-x:auto;">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Thời gian</th>
+                    <th>Client IP</th>
+                    <th>Domain truy vấn</th>
+                    <th>Loại</th>
+                    <th>Xử lý</th>
+                    <th>Kết quả</th>
+                    <th>Tốc độ</th>
+                  </tr>
+                </thead>
+                <tbody id="dnsLogsBody"></tbody>
+              </table>
+            </div>
+          </div>
+
           <div id="viewAdmin" class="card" style="display:none;">
             <div class="card-title">
               <span>Quản trị người dùng &amp; Đăng ký</span>
@@ -481,10 +529,12 @@ HTML_PORTAL = """<!doctype html>
       document.getElementById('viewList').style.display = view === 'list' ? 'block' : 'none';
       document.getElementById('viewDetail').style.display = view === 'detail' ? 'block' : 'none';
       document.getElementById('viewLogs').style.display = view === 'logs' ? 'block' : 'none';
+      document.getElementById('viewDns').style.display = view === 'dns' ? 'block' : 'none';
       document.getElementById('viewAdmin').style.display = view === 'admin' ? 'block' : 'none';
 
       document.getElementById('navDomains').className = 'menu-btn' + (view === 'list' || view === 'detail' ? ' active' : '');
       document.getElementById('navLogs').className = 'menu-btn' + (view === 'logs' ? ' active' : '');
+      document.getElementById('navDns').className = 'menu-btn' + (view === 'dns' ? ' active' : '');
       document.getElementById('navAdmin').className = 'menu-btn' + (view === 'admin' ? ' active' : '');
 
       if (view === 'detail' && hostName) {
@@ -494,6 +544,7 @@ HTML_PORTAL = """<!doctype html>
         location.hash = '#/list';
       } else {
         location.hash = '#/' + view;
+        if (view === 'dns') loadDnsLogs();
       }
     }
 
@@ -712,6 +763,7 @@ HTML_PORTAL = """<!doctype html>
       if (data.admin) {
         document.getElementById('adminStatsCard').style.display = 'grid';
         document.getElementById('navAdmin').style.display = 'flex';
+        document.getElementById('navDns').style.display = 'flex';
         document.getElementById('stUsers').textContent = data.admin.users.length;
         document.getElementById('stHosts').textContent = data.hosts.length;
         document.getElementById('stDns').textContent = data.admin.dns_stats.total_queries;
@@ -734,10 +786,75 @@ HTML_PORTAL = """<!doctype html>
       } else {
         document.getElementById('adminStatsCard').style.display = 'none';
         document.getElementById('navAdmin').style.display = 'none';
+        document.getElementById('navDns').style.display = 'none';
       }
 
       if (currentView === 'detail' && currentHost) {
         renderDetail(currentHost.hostname);
+      }
+    }
+
+    let dnsLogsData = [];
+    let dnsTimer = null;
+
+    function toggleDnsAuto() {
+      if (dnsTimer) { clearInterval(dnsTimer); dnsTimer = null; }
+      if (document.getElementById('chkDnsAuto').checked) {
+        dnsTimer = setInterval(() => {
+          if (currentView === 'dns' && appInfo.user?.role === 'admin') loadDnsLogs();
+        }, 3000);
+      }
+    }
+
+    async function loadDnsLogs() {
+      const { ok, data } = await api('/api/admin/dns-logs');
+      if (!ok) return;
+      dnsLogsData = data.logs || [];
+      if (data.stats) {
+        document.getElementById('stDns').textContent = data.stats.total_queries;
+        document.getElementById('stIntercept').textContent = data.stats.intercepted;
+      }
+      renderDnsLogs();
+    }
+
+    async function clearDnsLogs() {
+      await api('/api/admin/dns-logs', 'DELETE');
+      await loadDnsLogs();
+      showToast('Đã xóa nhật ký DNS');
+    }
+
+    function renderDnsLogs() {
+      const act = document.getElementById('dnsFilterAction').value;
+      const q = document.getElementById('dnsSearch').value.trim().toLowerCase();
+      const rows = dnsLogsData.filter(r => {
+        if (act && r.action !== act) return false;
+        if (q && !r.qname.toLowerCase().includes(q) && !r.client_ip.toLowerCase().includes(q)) return false;
+        return true;
+      });
+      const tb = document.getElementById('dnsLogsBody');
+      tb.innerHTML = '';
+      if (rows.length === 0) {
+        tb.innerHTML = '<tr><td colspan="7" style="color:var(--muted);">Chưa có truy vấn DNS nào được ghi nhận.</td></tr>';
+        return;
+      }
+      const badgeMap = {
+        intercepted: '<span class="badge" style="border-color:rgba(59,130,246,0.5);color:#93c5fd;">Bẻ lái DDNS</span>',
+        authoritative: '<span class="badge ok">DDNS nội bộ</span>',
+        forwarded: '<span class="badge">Chuyển tiếp</span>',
+        refused: '<span class="badge warn">Từ chối</span>',
+      };
+      for (const r of rows) {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${esc(r.time)}</td>
+          <td class="mono">${esc(r.client_ip)} <span style="color:var(--muted);font-size:11px;">(${esc(r.proto)})</span></td>
+          <td class="mono" style="font-weight:600;">${esc(r.qname)}</td>
+          <td><span class="badge">${esc(r.qtype)}</span></td>
+          <td>${badgeMap[r.action] || esc(r.action)}</td>
+          <td class="mono">${esc(r.answer)}</td>
+          <td>${esc(r.elapsed_ms)} ms</td>
+        `;
+        tb.appendChild(tr);
       }
     }
 
@@ -752,12 +869,17 @@ HTML_PORTAL = """<!doctype html>
       } else if (h === '#/logs') {
         switchView('logs');
         return;
+      } else if (h === '#/dns' && appInfo.user?.role === 'admin') {
+        switchView('dns');
+        return;
       } else if (h === '#/admin' && appInfo.user?.role === 'admin') {
         switchView('admin');
         return;
       }
       switchView('list');
     }
+
+    toggleDnsAuto();
 
     window.addEventListener('hashchange', applyHashRoute);
 
@@ -917,6 +1039,17 @@ def make_http_handler(db: Database, dns_service: DNSService, domain: str, public
                 self._send_json(resp)
                 return
 
+            if parsed.path == "/api/admin/dns-logs":
+                user = self._current_user()
+                if not user or user["role"] != "admin":
+                    self._send_json({"error": "Forbidden"}, status=403)
+                    return
+                self._send_json({
+                    "stats": dns_service.get_stats(),
+                    "logs": dns_service.get_query_logs(200),
+                })
+                return
+
             self._send_text("Not found", status=404)
 
         def do_POST(self) -> None:
@@ -1011,6 +1144,13 @@ def make_http_handler(db: Database, dns_service: DNSService, domain: str, public
                 hostname = (qs.get("hostname") or [""])[0].strip()
                 ok = db.delete_host(hostname, user["id"], is_admin=(user["role"] == "admin"))
                 self._send_json({"ok": ok}, status=200 if ok else 404)
+                return
+            if parsed.path == "/api/admin/dns-logs":
+                if user["role"] != "admin":
+                    self._send_json({"error": "Forbidden"}, status=403)
+                    return
+                dns_service.clear_query_logs()
+                self._send_json({"ok": True})
                 return
             self._send_json({"error": "Not found"}, status=404)
 

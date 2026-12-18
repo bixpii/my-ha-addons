@@ -94,6 +94,9 @@ class Database:
                 INSERT OR IGNORE INTO settings (key, value) VALUES ('default_max_hosts', '5');
                 """
             )
+            cols = {r["name"] for r in conn.execute("PRAGMA table_info(hosts)").fetchall()}
+            if "router_pass_plain" not in cols:
+                conn.execute("ALTER TABLE hosts ADD COLUMN router_pass_plain TEXT NOT NULL DEFAULT ''")
 
     def ensure_admin(self, username: str, password: str) -> None:
         with self.lock, self._conn() as conn:
@@ -229,8 +232,8 @@ class Database:
                 if existing["user_id"] != user_id and not is_admin:
                     return False, "Hostname này đã thuộc về người dùng khác."
                 conn.execute(
-                    "UPDATE hosts SET router_username = ?, router_pass_hash = ? WHERE hostname = ?",
-                    (router_username.strip(), hash_password(router_password), host),
+                    "UPDATE hosts SET router_username = ?, router_pass_hash = ?, router_pass_plain = ? WHERE hostname = ?",
+                    (router_username.strip(), hash_password(router_password), router_password, host),
                 )
                 return True, "Đã cập nhật thông tin router cho hostname."
 
@@ -239,10 +242,10 @@ class Database:
                 return False, f"Bạn đã đạt giới hạn tối đa {max_hosts} hostname."
             conn.execute(
                 """
-                INSERT INTO hosts (hostname, user_id, router_username, router_pass_hash, created_at)
-                VALUES (?, ?, ?, ?, ?)
+                INSERT INTO hosts (hostname, user_id, router_username, router_pass_hash, router_pass_plain, created_at)
+                VALUES (?, ?, ?, ?, ?, ?)
                 """,
-                (host, user_id, router_username.strip(), hash_password(router_password), now_str()),
+                (host, user_id, router_username.strip(), hash_password(router_password), router_password, now_str()),
             )
             return True, "Đã tạo hostname mới."
 
@@ -260,7 +263,8 @@ class Database:
             if user_id is None:
                 rows = conn.execute(
                     """
-                    SELECT h.hostname, h.router_username, h.ip, h.last_updated, h.update_count, u.username AS owner
+                    SELECT h.hostname, h.router_username, h.router_pass_plain, h.ip,
+                           h.last_updated, h.update_count, h.created_at, u.username AS owner
                     FROM hosts h
                     JOIN users u ON u.id = h.user_id
                     ORDER BY h.hostname ASC
@@ -269,7 +273,8 @@ class Database:
             else:
                 rows = conn.execute(
                     """
-                    SELECT h.hostname, h.router_username, h.ip, h.last_updated, h.update_count, u.username AS owner
+                    SELECT h.hostname, h.router_username, h.router_pass_plain, h.ip,
+                           h.last_updated, h.update_count, h.created_at, u.username AS owner
                     FROM hosts h
                     JOIN users u ON u.id = h.user_id
                     WHERE h.user_id = ?

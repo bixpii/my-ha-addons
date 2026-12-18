@@ -1,5 +1,5 @@
 name: VinaDDNS Server
-version: "1.0.0"
+version: "1.1.0"
 slug: vinaddns
 description: Hệ thống DDNS Server tự chủ (Web Portal, Admin, DNS bẻ lái No-IP/DynDNS cho Router nhà mạng)
 arch:

@@ -17,72 +17,131 @@ HTML_PORTAL = """<!doctype html>
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>VinaDDNS — Hệ thống Dynamic DNS Tự Chủ</title>
+  <title>VinaDDNS — Quản lý tên miền động</title>
   <style>
     :root {
-      --bg: #0b1020; --panel: #121931; --panel-2: #17203d;
-      --border: #26335c; --text: #e6ecff; --muted: #93a3cc;
-      --accent: #4f8cff; --ok: #22c55e; --warn: #f59e0b; --err: #ef4444;
+      --bg: #090e1a; --panel: #11182b; --panel-2: #17213a; --panel-3: #0d1424;
+      --border: #253358; --text: #edf2ff; --muted: #8fa1cb;
+      --accent: #3b82f6; --accent-hover: #2563eb; --ok: #22c55e; --warn: #f59e0b; --err: #ef4444;
     }
     * { box-sizing: border-box; }
     body {
       margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif;
-      background: radial-gradient(1200px 550px at 20% -10%, #1a2750 0%, var(--bg) 60%);
-      color: var(--text); min-height: 100vh; padding: 20px;
+      background: radial-gradient(1100px 520px at 15% -10%, #19284f 0%, var(--bg) 62%);
+      color: var(--text); min-height: 100vh; padding: 18px;
     }
-    .wrap { max-width: 1120px; margin: 0 auto; }
+    .wrap { max-width: 1240px; margin: 0 auto; }
     .topbar {
       display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
-      gap: 12px; margin-bottom: 20px; padding-bottom: 14px; border-bottom: 1px solid var(--border);
+      gap: 12px; margin-bottom: 18px; padding: 14px 18px; border-radius: 14px;
+      background: rgba(17, 24, 43, 0.9); border: 1px solid var(--border);
     }
-    .brand h1 { margin: 0; font-size: 22px; }
-    .brand p { margin: 3px 0 0; color: var(--muted); font-size: 13px; }
-    .nav-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .brand { display: flex; align-items: center; gap: 12px; cursor: pointer; }
+    .logo {
+      width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center;
+      background: linear-gradient(135deg, #3b82f6, #06b6d4); font-weight: 800; font-size: 16px; color: #fff;
+    }
+    .brand h1 { margin: 0; font-size: 19px; letter-spacing: -0.01em; }
+    .brand p { margin: 2px 0 0; color: var(--muted); font-size: 12px; }
+    .nav-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .badge {
       padding: 5px 11px; border-radius: 999px; font-size: 12px; font-weight: 600;
-      background: var(--panel); border: 1px solid var(--border);
+      background: var(--panel-2); border: 1px solid var(--border); color: var(--text);
+      display: inline-flex; align-items: center; gap: 6px;
     }
-    .badge.ok { border-color: rgba(34,197,94,0.45); color: #86efac; }
+    .badge.ok { border-color: rgba(34,197,94,0.45); background: rgba(34,197,94,0.12); color: #86efac; }
+    .badge.warn { border-color: rgba(245,158,11,0.45); background: rgba(245,158,11,0.12); color: #fcd34d; }
     .card {
-      background: rgba(18, 25, 49, 0.94); border: 1px solid var(--border);
+      background: rgba(17, 24, 43, 0.94); border: 1px solid var(--border);
       border-radius: 14px; padding: 18px; margin-bottom: 16px;
     }
-    .card h2 { margin: 0 0 12px; font-size: 13px; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); }
-    .auth-box { max-width: 440px; margin: 40px auto; }
+    .card-title {
+      margin: 0 0 14px; font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em;
+      color: var(--muted); display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    }
+    .auth-box { max-width: 430px; margin: 54px auto; }
     .tabs { display: flex; gap: 8px; margin-bottom: 14px; }
     .tabs button { flex: 1; }
-    .field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 12px; font-size: 13px; color: var(--muted); }
+    .field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 11px; font-size: 12px; color: var(--muted); font-weight: 600; }
     input, select, button {
-      padding: 10px 12px; border-radius: 9px; border: 1px solid var(--border);
-      background: var(--panel-2); color: var(--text); font-size: 14px; outline: none;
+      padding: 9px 11px; border-radius: 9px; border: 1px solid var(--border);
+      background: var(--panel-2); color: var(--text); font-size: 13px; outline: none;
+      font-family: inherit;
     }
-    input:focus { border-color: var(--accent); }
-    button { cursor: pointer; font-weight: 600; }
+    input:focus, select:focus { border-color: var(--accent); }
+    input[readonly] { opacity: 0.92; background: var(--panel-3); }
+    button { cursor: pointer; font-weight: 600; transition: 0.15s ease; }
+    button:hover { filter: brightness(1.08); }
     button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    button.ghost { background: transparent; border-color: var(--border); color: var(--muted); }
+    button.ghost:hover { color: var(--text); border-color: var(--accent); }
     button.danger { background: rgba(239,68,68,0.16); border-color: rgba(239,68,68,0.45); color: #fca5a5; }
-    button.sm { padding: 5px 10px; font-size: 12px; }
-    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    button.sm { padding: 5px 10px; font-size: 12px; border-radius: 7px; }
+    .layout { display: grid; grid-template-columns: 300px 1fr; gap: 16px; align-items: start; }
+    @media (max-width: 960px) { .layout { grid-template-columns: 1fr; } }
+    .sidebar-menu { display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; }
+    .menu-btn {
+      width: 100%; text-align: left; padding: 10px 12px; border-radius: 10px;
+      background: transparent; border: 1px solid transparent; color: var(--muted);
+      display: flex; justify-content: space-between; align-items: center; font-size: 13px;
+    }
+    .menu-btn.active { background: rgba(59,130,246,0.14); border-color: rgba(59,130,246,0.4); color: #93c5fd; }
+    .menu-btn:hover { background: var(--panel-2); color: var(--text); }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px; }
     .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
-    @media (max-width: 820px) { .grid-4, .grid-2 { grid-template-columns: 1fr; } }
-    .stat { background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
-    .stat .k { font-size: 11px; color: var(--muted); text-transform: uppercase; }
-    .stat .v { font-size: 20px; font-weight: 700; margin-top: 4px; }
+    @media (max-width: 780px) { .grid-4, .grid-2 { grid-template-columns: 1fr; } }
+    .stat { background: var(--panel-2); border: 1px solid var(--border); border-radius: 12px; padding: 13px; }
+    .stat .k { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .stat .v { font-size: 22px; font-weight: 700; margin-top: 5px; }
+    .toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; }
+    .toolbar-group { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
     table { width: 100%; border-collapse: collapse; font-size: 13px; }
-    th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid rgba(38,51,92,0.5); }
-    th { color: var(--muted); font-weight: 600; }
+    th, td { text-align: left; padding: 10px 9px; border-bottom: 1px solid rgba(37,51,88,0.55); }
+    th { color: var(--muted); font-weight: 600; font-size: 12px; }
+    tbody tr.clickable:hover { background: rgba(59,130,246,0.08); }
+    .host-link {
+      color: #60a5fa; font-weight: 600; text-decoration: none; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    .host-link:hover { text-decoration: underline; color: #93c5fd; }
     .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
-    .msg { margin-top: 10px; padding: 9px 11px; border-radius: 8px; font-size: 13px; display: none; }
+    .msg { margin-top: 10px; padding: 9px 11px; border-radius: 8px; font-size: 12px; display: none; }
     .msg.ok { display: block; background: rgba(34,197,94,0.14); color: #86efac; border: 1px solid rgba(34,197,94,0.35); }
     .msg.err { display: block; background: rgba(239,68,68,0.14); color: #fca5a5; border: 1px solid rgba(239,68,68,0.35); }
-    .guide { background: #080d1a; border: 1px solid var(--border); border-radius: 10px; padding: 12px; font-size: 13px; line-height: 1.6; }
+    .pagination { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 12px; font-size: 12px; color: var(--muted); flex-wrap: wrap; }
+    .detail-grid { display: grid; grid-template-columns: 280px 1fr; gap: 16px; }
+    @media (max-width: 820px) { .detail-grid { grid-template-columns: 1fr; } }
+    .cfg-tabs { display: flex; flex-direction: column; gap: 8px; }
+    .cfg-tab {
+      text-align: left; padding: 12px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--panel-3); color: var(--muted); font-size: 13px; line-height: 1.45;
+    }
+    .cfg-tab.active {
+      background: rgba(59,130,246,0.14); border-color: var(--accent); color: var(--text);
+    }
+    .kv-row { display: grid; grid-template-columns: 150px 1fr auto; gap: 8px; align-items: center; margin-bottom: 10px; }
+    @media (max-width: 600px) { .kv-row { grid-template-columns: 1fr; } }
+    .kv-label { font-size: 12px; color: var(--muted); font-weight: 600; }
+    .info-table td:first-child { width: 180px; color: var(--muted); font-weight: 600; }
+    .inline-group { display: flex; gap: 6px; align-items: center; }
+    .inline-group input { flex: 1; min-width: 0; }
+    .breadcrumb { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); margin-bottom: 14px; }
+    .toast {
+      position: fixed; bottom: 20px; right: 20px; background: #1e293b; color: #f8fafc;
+      border: 1px solid var(--accent); padding: 9px 14px; border-radius: 10px;
+      font-size: 13px; font-weight: 600; display: none; z-index: 999;
+    }
   </style>
 </head>
 <body>
   <div class="wrap">
     <div class="topbar">
-      <div class="brand">
-        <h1>VinaDDNS</h1>
-        <p>Hệ thống Dynamic DNS tự chủ — Hỗ trợ No-IP / DynDNS cho Router nhà mạng</p>
+      <div class="brand" onclick="goList()">
+        <div class="logo">VD</div>
+        <div>
+          <h1>VinaDDNS</h1>
+          <p>Hệ thống Dynamic DNS tự chủ — Danh sách &amp; Cấu hình tên miền</p>
+        </div>
       </div>
       <div class="nav-right">
         <span class="badge ok" id="domainBadge">Domain: -</span>
@@ -93,8 +152,8 @@ HTML_PORTAL = """<!doctype html>
 
     <div id="authSection" class="card auth-box" style="display:none;">
       <div class="tabs">
-        <button id="tabLogin" class="primary" onclick="switchTab('login')">Đăng nhập</button>
-        <button id="tabReg" onclick="switchTab('register')">Đăng ký</button>
+        <button id="tabLogin" class="primary" onclick="switchAuthTab('login')">Đăng nhập</button>
+        <button id="tabReg" onclick="switchAuthTab('register')">Đăng ký</button>
       </div>
       <form id="authForm">
         <div class="field">Username <input id="authUser" required minlength="3" /></div>
@@ -106,68 +165,286 @@ HTML_PORTAL = """<!doctype html>
     </div>
 
     <div id="appSection" style="display:none;">
-      <div id="adminStatsCard" class="card" style="display:none;">
-        <h2>Thống kê hệ thống (Admin)</h2>
-        <div class="grid-4">
-          <div class="stat"><div class="k">Tổng User</div><div class="v" id="stUsers">0</div></div>
-          <div class="stat"><div class="k">Tổng Hostname</div><div class="v" id="stHosts">0</div></div>
-          <div class="stat"><div class="k">Truy vấn DNS</div><div class="v" id="stDns">0</div></div>
-          <div class="stat"><div class="k">Bẻ lái No-IP/DynDNS</div><div class="v" id="stIntercept">0</div></div>
-        </div>
-      </div>
+      <div class="layout">
+        <aside>
+          <div class="card" style="padding:12px;">
+            <div class="sidebar-menu">
+              <button class="menu-btn active" id="navDomains" onclick="switchView('list')">
+                <span>Danh sách tên miền</span>
+                <span class="badge" id="hostCountBadge">0</span>
+              </button>
+              <button class="menu-btn" id="navLogs" onclick="switchView('logs')">
+                <span>Lịch sử cập nhật IP</span>
+              </button>
+              <button class="menu-btn" id="navAdmin" style="display:none;" onclick="switchView('admin')">
+                <span>Quản trị hệ thống</span>
+              </button>
+            </div>
 
-      <div class="card">
-        <h2>Tạo / Cập nhật Hostname DDNS</h2>
-        <form id="hostForm" class="grid-4">
-          <input id="hSub" placeholder="Tên nhánh (vd: nha1)" required />
-          <input id="hUser" placeholder="Username router (vd: nha1)" required />
-          <input id="hPass" placeholder="Password router" required />
-          <button type="submit" class="primary">Lưu Hostname</button>
-        </form>
-        <div id="hostMsg" class="msg"></div>
-        <div class="guide" style="margin-top:12px;">
-          <b>Hướng dẫn cài Router nhà mạng (Viettel / VNPT / FPT):</b>
-          1) Đổi <b>Primary DNS</b> trên Router thành <span class="mono" id="guideIp">-</span> &nbsp;|&nbsp;
-          2) Vào mục <b>DDNS</b> chọn <b>No-IP</b> hoặc <b>DynDNS</b>, nhập Hostname đầy đủ (<span class="mono" id="guideDomain">nha1.ddns.example.com</span>) + Username/Password vừa tạo ở trên.
-        </div>
-      </div>
+            <div style="border-top:1px solid var(--border);padding-top:14px;">
+              <div class="card-title" style="margin-bottom:10px;">Tạo hostname mới</div>
+              <form id="hostForm">
+                <div class="field">
+                  Tên nhánh (Hostname)
+                  <input id="hSub" placeholder="vd: nha1, cam_kho" required oninput="updatePreview()" />
+                </div>
+                <div class="field">
+                  Tên miền
+                  <select id="hDomainSelect" onchange="updatePreview()"></select>
+                </div>
+                <div class="field">
+                  Xem trước
+                  <input id="hPreview" class="mono" readonly placeholder="ten.ddns.bixpii.com" />
+                </div>
+                <div class="field">
+                  Tên đăng nhập (Router / NVR)
+                  <input id="hUser" placeholder="vd: nha1" required />
+                </div>
+                <div class="field">
+                  Mật khẩu (Router / NVR)
+                  <div class="inline-group">
+                    <input id="hPass" placeholder="Mật khẩu hoặc bấm Tạo" required />
+                    <button type="button" class="sm ghost" onclick="genPass('hPass')">Tạo</button>
+                  </div>
+                </div>
+                <button type="submit" class="primary" style="width:100%;">Tạo tên miền</button>
+                <div id="hostMsg" class="msg"></div>
+              </form>
+            </div>
+          </div>
+        </aside>
 
-      <div class="card">
-        <h2>Danh sách Hostname</h2>
-        <table>
-          <thead><tr><th>Hostname</th><th>IP hiện tại</th><th>Router User</th><th>Chủ sở hữu</th><th>Cập nhật lúc</th><th>Lượt</th><th>Thao tác</th></tr></thead>
-          <tbody id="hostsBody"></tbody>
-        </table>
-      </div>
+        <main>
+          <div id="adminStatsCard" class="grid-4" style="display:none;">
+            <div class="stat"><div class="k">Tổng User</div><div class="v" id="stUsers">0</div></div>
+            <div class="stat"><div class="k">Tổng Hostname</div><div class="v" id="stHosts">0</div></div>
+            <div class="stat"><div class="k">Truy vấn DNS</div><div class="v" id="stDns">0</div></div>
+            <div class="stat"><div class="k">Bẻ lái No-IP/DynDNS</div><div class="v" id="stIntercept">0</div></div>
+          </div>
 
-      <div id="adminUsersCard" class="card" style="display:none;">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-          <h2 style="margin:0;">Quản trị người dùng &amp; Đăng ký</h2>
-          <label style="font-size:13px;display:flex;align-items:center;gap:6px;">
-            <input type="checkbox" id="chkReg" onchange="toggleReg()" /> Cho phép đăng ký mới
-          </label>
-        </div>
-        <table>
-          <thead><tr><th>ID</th><th>Username</th><th>Email</th><th>Role</th><th>Số Host / Giới hạn</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
-          <tbody id="usersBody"></tbody>
-        </table>
-      </div>
+          <div id="viewList" class="card">
+            <div class="card-title">
+              <span>Danh sách tên miền của tôi</span>
+              <button class="sm ghost" onclick="loadDashboard()">Làm mới</button>
+            </div>
+            <div class="toolbar">
+              <div class="toolbar-group">
+                Hiển thị
+                <select id="pageSize" onchange="page=1;renderHostList()">
+                  <option value="10">10</option>
+                  <option value="25">25</option>
+                  <option value="50">50</option>
+                  <option value="100">100</option>
+                </select>
+                dòng
+              </div>
+              <div class="toolbar-group">
+                Tìm kiếm:
+                <input id="searchInput" placeholder="Tên miền hoặc IP..." oninput="page=1;renderHostList()" />
+              </div>
+            </div>
+            <div style="overflow-x:auto;">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Hostname</th>
+                    <th>IP</th>
+                    <th>Ngày đăng ký</th>
+                    <th>Cập nhật lần cuối</th>
+                    <th>Trạng thái</th>
+                  </tr>
+                </thead>
+                <tbody id="hostsBody"></tbody>
+              </table>
+            </div>
+            <div class="pagination">
+              <span id="pageInfo">Hiển thị 0 đến 0 của 0 mục</span>
+              <div class="inline-group">
+                <button class="sm ghost" onclick="changePage(-1)">Trước</button>
+                <span id="pageNum" class="badge">1</span>
+                <button class="sm ghost" onclick="changePage(1)">Sau</button>
+              </div>
+            </div>
+          </div>
 
-      <div class="card">
-        <h2>Nhật ký cập nhật IP gần đây</h2>
-        <table>
-          <thead><tr><th>Thời gian</th><th>Hostname</th><th>IP</th><th>Kết quả</th></tr></thead>
-          <tbody id="logsBody"></tbody>
-        </table>
+          <div id="viewDetail" style="display:none;">
+            <div class="breadcrumb">
+              <button class="sm ghost" onclick="goList()">← Quay lại danh sách</button>
+              <span>/</span>
+              <span class="mono" id="bcHost" style="color:var(--text);font-weight:600;"></span>
+            </div>
+
+            <div class="card">
+              <div class="card-title">
+                <span>Thông tin hostname <span id="detTitle" class="mono" style="color:var(--text);text-transform:none;"></span></span>
+                <span class="badge ok" id="detStatus">Active</span>
+              </div>
+              <table class="info-table">
+                <tbody>
+                  <tr><td>Trạng thái</td><td><span class="badge ok" id="detBadge">Active</span></td></tr>
+                  <tr>
+                    <td>Hostname</td>
+                    <td class="inline-group">
+                      <span class="mono" id="detHost" style="font-weight:700;"></span>
+                      <button class="sm ghost" onclick="copyText(currentHost.hostname)">Copy</button>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td>IP hiện tại</td>
+                    <td class="inline-group">
+                      <span class="mono" id="detIp"></span>
+                      <button class="sm ghost" id="btnCopyIp" onclick="copyText(currentHost.ip)">Copy</button>
+                    </td>
+                  </tr>
+                  <tr><td>Ngày tạo</td><td id="detCreated">-</td></tr>
+                  <tr><td>Cập nhật lần cuối</td><td id="detUpdated">-</td></tr>
+                  <tr><td>Chủ sở hữu</td><td id="detOwner">-</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="card">
+              <div class="card-title"><span>Thông tin cấu hình</span></div>
+              <div class="detail-grid">
+                <div class="cfg-tabs">
+                  <button type="button" class="cfg-tab active" id="cfgTab1" onclick="switchCfgTab(1)">
+                    <b>1. Thiết bị OEM, HIKVISION, DAHUA</b><br/>
+                    <span style="font-size:12px;">Và các thiết bị cho phép nhập IP / Server DynDNS</span>
+                  </button>
+                  <button type="button" class="cfg-tab" id="cfgTab2" onclick="switchCfgTab(2)">
+                    <b>2. Router &amp; thiết bị khác</b><br/>
+                    <span style="font-size:12px;">Cho phép cấu hình DNS Server (No-IP / DynDNS mặc định)</span>
+                  </button>
+                </div>
+                <div>
+                  <div class="kv-row">
+                    <div class="kv-label">DDNS Type</div>
+                    <input id="cfgType" readonly />
+                    <span></span>
+                  </div>
+                  <div class="kv-row">
+                    <div class="kv-label" id="cfgServerLabel">IP Máy Chủ</div>
+                    <input id="cfgServer" class="mono" readonly />
+                    <button class="sm ghost" onclick="copyInput('cfgServer')">Copy</button>
+                  </div>
+                  <div class="kv-row">
+                    <div class="kv-label">Tên miền</div>
+                    <input id="cfgDomain" class="mono" readonly />
+                    <button class="sm ghost" onclick="copyInput('cfgDomain')">Copy</button>
+                  </div>
+                  <div class="kv-row">
+                    <div class="kv-label">Tên đăng nhập</div>
+                    <input id="cfgUser" class="mono" readonly />
+                    <button class="sm ghost" onclick="copyInput('cfgUser')">Copy</button>
+                  </div>
+                  <div class="kv-row">
+                    <div class="kv-label">Mật khẩu</div>
+                    <input id="cfgPass" class="mono" readonly />
+                    <button class="sm ghost" onclick="copyInput('cfgPass')">Copy</button>
+                  </div>
+                  <div id="cfgPassNote" style="font-size:12px;color:var(--warn);margin-top:6px;display:none;">
+                    Tên miền này được tạo trước bản cập nhật nên chưa lưu bản rõ của mật khẩu. Hãy đặt lại mật khẩu bên dưới để hiển thị và sao chép nhanh.
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-title"><span>Đổi thông số đăng nhập Router / NVR</span></div>
+              <form id="editHostForm" class="grid-2" style="align-items:end;">
+                <div class="field" style="margin:0;">
+                  Tên đăng nhập mới
+                  <input id="editUser" required />
+                </div>
+                <div class="field" style="margin:0;">
+                  Mật khẩu mới
+                  <div class="inline-group">
+                    <input id="editPass" required />
+                    <button type="button" class="sm ghost" onclick="genPass('editPass')">Ngẫu nhiên</button>
+                    <button type="submit" class="primary sm">Cập nhật</button>
+                  </div>
+                </div>
+              </form>
+              <div id="editMsg" class="msg"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-title"><span>Lịch sử cập nhật của tên miền này</span></div>
+              <table>
+                <thead><tr><th>Thời gian</th><th>IP</th><th>Kết quả</th></tr></thead>
+                <tbody id="detLogsBody"></tbody>
+              </table>
+              <div style="display:flex;justify-content:flex-end;margin-top:16px;">
+                <button class="danger" onclick="deleteCurrentHost()">Xóa tên miền này</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="viewLogs" class="card" style="display:none;">
+            <div class="card-title"><span>Nhật ký cập nhật IP gần đây</span></div>
+            <table>
+              <thead><tr><th>Thời gian</th><th>Hostname</th><th>IP</th><th>Kết quả</th></tr></thead>
+              <tbody id="logsBody"></tbody>
+            </table>
+          </div>
+
+          <div id="viewAdmin" class="card" style="display:none;">
+            <div class="card-title">
+              <span>Quản trị người dùng &amp; Đăng ký</span>
+              <label style="font-size:12px;display:flex;align-items:center;gap:6px;text-transform:none;">
+                <input type="checkbox" id="chkReg" onchange="toggleReg()" /> Cho phép đăng ký mới
+              </label>
+            </div>
+            <table>
+              <thead><tr><th>ID</th><th>Username</th><th>Email</th><th>Role</th><th>Số Host / Giới hạn</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+              <tbody id="usersBody"></tbody>
+            </table>
+          </div>
+        </main>
       </div>
     </div>
   </div>
+  <div id="toast" class="toast"></div>
 
   <script>
     let authMode = 'login';
     let appInfo = {};
+    let dashData = { hosts: [], logs: [] };
+    let currentView = 'list';
+    let currentHost = null;
+    let cfgTab = 1;
+    let page = 1;
 
-    function switchTab(m) {
+    function esc(s) {
+      return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+
+    function showToast(text) {
+      const t = document.getElementById('toast');
+      t.textContent = text;
+      t.style.display = 'block';
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => { t.style.display = 'none'; }, 2000);
+    }
+
+    function copyText(text) {
+      if (!text) return;
+      navigator.clipboard?.writeText(text).then(() => showToast('Đã sao chép: ' + text));
+    }
+
+    function copyInput(id) {
+      const val = document.getElementById(id).value;
+      if (val && !val.startsWith('(')) copyText(val);
+    }
+
+    function genPass(targetId) {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let out = '';
+      for (let i = 0; i < 10; i++) out += chars[Math.floor(Math.random() * chars.length)];
+      document.getElementById(targetId).value = out;
+    }
+
+    function switchAuthTab(m) {
       authMode = m;
       document.getElementById('tabLogin').className = m === 'login' ? 'primary' : '';
       document.getElementById('tabReg').className = m === 'register' ? 'primary' : '';
@@ -193,6 +470,155 @@ HTML_PORTAL = """<!doctype html>
       return { ok: res.ok, data };
     }
 
+    function updatePreview() {
+      const sub = document.getElementById('hSub').value.trim().toLowerCase().replace(/\\.+$/, '');
+      const dom = document.getElementById('hDomainSelect').value;
+      document.getElementById('hPreview').value = sub ? `${sub}.${dom}` : '';
+    }
+
+    function switchView(view, hostName=null) {
+      currentView = view;
+      document.getElementById('viewList').style.display = view === 'list' ? 'block' : 'none';
+      document.getElementById('viewDetail').style.display = view === 'detail' ? 'block' : 'none';
+      document.getElementById('viewLogs').style.display = view === 'logs' ? 'block' : 'none';
+      document.getElementById('viewAdmin').style.display = view === 'admin' ? 'block' : 'none';
+
+      document.getElementById('navDomains').className = 'menu-btn' + (view === 'list' || view === 'detail' ? ' active' : '');
+      document.getElementById('navLogs').className = 'menu-btn' + (view === 'logs' ? ' active' : '');
+      document.getElementById('navAdmin').className = 'menu-btn' + (view === 'admin' ? ' active' : '');
+
+      if (view === 'detail' && hostName) {
+        location.hash = '#/host/' + encodeURIComponent(hostName);
+        renderDetail(hostName);
+      } else if (view === 'list') {
+        location.hash = '#/list';
+      } else {
+        location.hash = '#/' + view;
+      }
+    }
+
+    function goList() {
+      if (appInfo.user) switchView('list');
+    }
+
+    function openDetail(hostname) {
+      switchView('detail', hostname);
+    }
+
+    function switchCfgTab(tab) {
+      cfgTab = tab;
+      document.getElementById('cfgTab1').className = 'cfg-tab' + (tab === 1 ? ' active' : '');
+      document.getElementById('cfgTab2').className = 'cfg-tab' + (tab === 2 ? ' active' : '');
+      if (!currentHost) return;
+      if (tab === 1) {
+        document.getElementById('cfgType').value = 'DynDNS hoặc No-IP';
+        document.getElementById('cfgServerLabel').textContent = 'IP Máy Chủ';
+        document.getElementById('cfgServer').value = appInfo.public_ip || '';
+      } else {
+        document.getElementById('cfgType').value = 'DynDNS.org hoặc No-IP.com';
+        document.getElementById('cfgServerLabel').textContent = 'DNS Server';
+        document.getElementById('cfgServer').value = appInfo.public_ip || '';
+      }
+    }
+
+    function renderDetail(hostname) {
+      const h = dashData.hosts.find(x => x.hostname === hostname);
+      if (!h) { switchView('list'); return; }
+      currentHost = h;
+      document.getElementById('bcHost').textContent = h.hostname;
+      document.getElementById('detTitle').textContent = h.hostname;
+      document.getElementById('detHost').textContent = h.hostname;
+      document.getElementById('detIp').textContent = h.ip || 'Chưa cập nhật';
+      document.getElementById('btnCopyIp').style.display = h.ip ? 'inline-block' : 'none';
+      document.getElementById('detCreated').textContent = h.created_at || '-';
+      document.getElementById('detUpdated').textContent = (h.last_updated || 'Chưa cập nhật') + ` (${h.update_count} lượt)`;
+      document.getElementById('detOwner').textContent = h.owner;
+
+      const hasIp = Boolean(h.ip);
+      const stText = hasIp ? 'Active' : 'Active (Chờ IP)';
+      document.getElementById('detStatus').textContent = stText;
+      document.getElementById('detStatus').className = 'badge ' + (hasIp ? 'ok' : 'warn');
+      document.getElementById('detBadge').textContent = stText;
+      document.getElementById('detBadge').className = 'badge ' + (hasIp ? 'ok' : 'warn');
+
+      document.getElementById('cfgDomain').value = h.hostname;
+      document.getElementById('cfgUser').value = h.router_username;
+      const hasPlain = Boolean(h.router_pass_plain);
+      document.getElementById('cfgPass').value = hasPlain ? h.router_pass_plain : '(Chưa lưu bản rõ — đặt lại bên dưới)';
+      document.getElementById('cfgPassNote').style.display = hasPlain ? 'none' : 'block';
+
+      document.getElementById('editUser').value = h.router_username;
+      document.getElementById('editPass').value = h.router_pass_plain || '';
+      document.getElementById('editMsg').className = 'msg';
+
+      switchCfgTab(cfgTab);
+
+      const dl = document.getElementById('detLogsBody');
+      dl.innerHTML = '';
+      const hostLogs = dashData.logs.filter(l => l.hostname === h.hostname);
+      if (hostLogs.length === 0) {
+        dl.innerHTML = '<tr><td colspan="3" style="color:var(--muted);">Chưa có lịch sử cập nhật IP cho tên miền này.</td></tr>';
+      } else {
+        for (const l of hostLogs) {
+          const tr = document.createElement('tr');
+          tr.innerHTML = `<td>${esc(l.created_at)}</td><td class="mono">${esc(l.ip)}</td><td>${esc(l.detail)}</td>`;
+          dl.appendChild(tr);
+        }
+      }
+    }
+
+    function changePage(delta) {
+      const size = parseInt(document.getElementById('pageSize').value, 10) || 10;
+      const filtered = getFilteredHosts();
+      const maxPage = Math.max(1, Math.ceil(filtered.length / size));
+      page = Math.min(maxPage, Math.max(1, page + delta));
+      renderHostList();
+    }
+
+    function getFilteredHosts() {
+      const q = document.getElementById('searchInput').value.trim().toLowerCase();
+      if (!q) return dashData.hosts;
+      return dashData.hosts.filter(h =>
+        h.hostname.toLowerCase().includes(q) || (h.ip || '').toLowerCase().includes(q)
+      );
+    }
+
+    function renderHostList() {
+      const filtered = getFilteredHosts();
+      const size = parseInt(document.getElementById('pageSize').value, 10) || 10;
+      const total = filtered.length;
+      const maxPage = Math.max(1, Math.ceil(total / size));
+      if (page > maxPage) page = maxPage;
+      const start = (page - 1) * size;
+      const slice = filtered.slice(start, start + size);
+
+      const tb = document.getElementById('hostsBody');
+      tb.innerHTML = '';
+      if (slice.length === 0) {
+        tb.innerHTML = '<tr><td colspan="5" style="color:var(--muted);">Chưa có hostname nào phù hợp.</td></tr>';
+      } else {
+        for (const h of slice) {
+          const tr = document.createElement('tr');
+          tr.className = 'clickable';
+          const statusBadge = h.ip
+            ? '<span class="badge ok">Active</span>'
+            : '<span class="badge warn">Chờ IP</span>';
+          tr.innerHTML = `
+            <td><a class="host-link mono" onclick="openDetail('${esc(h.hostname)}')">${esc(h.hostname)}</a></td>
+            <td class="mono">${esc(h.ip || '-')}</td>
+            <td>${esc(h.created_at || '-')}</td>
+            <td>${esc(h.last_updated || '-')}</td>
+            <td>${statusBadge}</td>
+          `;
+          tb.appendChild(tr);
+        }
+      }
+      const from = total === 0 ? 0 : start + 1;
+      const to = Math.min(total, start + size);
+      document.getElementById('pageInfo').textContent = `Hiển thị ${from} đến ${to} của ${total} tên miền`;
+      document.getElementById('pageNum').textContent = `${page} / ${maxPage}`;
+    }
+
     document.getElementById('authForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       const url = authMode === 'login' ? '/api/auth/login' : '/api/auth/register';
@@ -211,20 +637,46 @@ HTML_PORTAL = """<!doctype html>
 
     document.getElementById('hostForm').addEventListener('submit', async (e) => {
       e.preventDefault();
-      let sub = document.getElementById('hSub').value.trim().toLowerCase();
-      if (!sub.includes('.')) sub = sub + '.' + appInfo.domain;
+      let sub = document.getElementById('hSub').value.trim().toLowerCase().replace(/\\.+$/, '');
+      const dom = document.getElementById('hDomainSelect').value;
+      const fullHost = sub.includes('.') ? sub : `${sub}.${dom}`;
       const { ok, data } = await api('/api/hosts', 'POST', {
-        hostname: sub,
+        hostname: fullHost,
         router_username: document.getElementById('hUser').value.trim(),
         router_password: document.getElementById('hPass').value,
       });
       showMsg('hostMsg', ok && data.ok, data.message || data.error || 'Done');
-      if (ok && data.ok) { e.target.reset(); await loadDashboard(); }
+      if (ok && data.ok) {
+        e.target.reset();
+        updatePreview();
+        await loadDashboard();
+        openDetail(fullHost);
+      }
     });
 
-    async function delHost(hostname) {
-      await api('/api/hosts?hostname=' + encodeURIComponent(hostname), 'DELETE');
+    document.getElementById('editHostForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!currentHost) return;
+      const { ok, data } = await api('/api/hosts', 'POST', {
+        hostname: currentHost.hostname,
+        router_username: document.getElementById('editUser').value.trim(),
+        router_password: document.getElementById('editPass').value,
+      });
+      showMsg('editMsg', ok && data.ok, data.message || data.error || 'Done');
+      if (ok && data.ok) {
+        await loadDashboard();
+        renderDetail(currentHost.hostname);
+      }
+    });
+
+    async function deleteCurrentHost() {
+      if (!currentHost) return;
+      if (!confirm(`Bạn chắc chắn muốn xóa tên miền ${currentHost.hostname}?`)) return;
+      await api('/api/hosts?hostname=' + encodeURIComponent(currentHost.hostname), 'DELETE');
+      showToast('Đã xóa ' + currentHost.hostname);
+      currentHost = null;
       await loadDashboard();
+      switchView('list');
     }
 
     async function toggleUser(id, active, maxHosts) {
@@ -245,33 +697,21 @@ HTML_PORTAL = """<!doctype html>
     async function loadDashboard() {
       const { ok, data } = await api('/api/dashboard');
       if (!ok) return;
-      const tb = document.getElementById('hostsBody');
-      tb.innerHTML = '';
-      for (const h of data.hosts) {
-        const tr = document.createElement('tr');
-        tr.innerHTML = `
-          <td class="mono">${h.hostname}</td>
-          <td class="mono">${h.ip || '-'}</td>
-          <td class="mono">${h.router_username}</td>
-          <td>${h.owner}</td>
-          <td>${h.last_updated || '-'}</td>
-          <td>${h.update_count}</td>
-          <td><button class="sm danger" onclick="delHost('${h.hostname}')">Xóa</button></td>
-        `;
-        tb.appendChild(tr);
-      }
+      dashData = data;
+      document.getElementById('hostCountBadge').textContent = data.hosts.length;
+      renderHostList();
 
       const lb = document.getElementById('logsBody');
       lb.innerHTML = '';
       for (const l of data.logs) {
         const tr = document.createElement('tr');
-        tr.innerHTML = `<td>${l.created_at}</td><td class="mono">${l.hostname}</td><td class="mono">${l.ip}</td><td>${l.detail}</td>`;
+        tr.innerHTML = `<td>${esc(l.created_at)}</td><td class="mono">${esc(l.hostname)}</td><td class="mono">${esc(l.ip)}</td><td>${esc(l.detail)}</td>`;
         lb.appendChild(tr);
       }
 
       if (data.admin) {
-        document.getElementById('adminStatsCard').style.display = 'block';
-        document.getElementById('adminUsersCard').style.display = 'block';
+        document.getElementById('adminStatsCard').style.display = 'grid';
+        document.getElementById('navAdmin').style.display = 'flex';
         document.getElementById('stUsers').textContent = data.admin.users.length;
         document.getElementById('stHosts').textContent = data.hosts.length;
         document.getElementById('stDns').textContent = data.admin.dns_stats.total_queries;
@@ -283,23 +723,51 @@ HTML_PORTAL = """<!doctype html>
         for (const u of data.admin.users) {
           const tr = document.createElement('tr');
           const btn = u.role === 'admin' ? '-' :
-            `<button class="sm" onclick="toggleUser(${u.id}, ${u.is_active}, ${u.max_hosts})">${u.is_active ? 'Khóa' : 'Mở'}</button>`;
+            `<button class="sm ghost" onclick="toggleUser(${u.id}, ${u.is_active}, ${u.max_hosts})">${u.is_active ? 'Khóa' : 'Mở'}</button>`;
           tr.innerHTML = `
-            <td>${u.id}</td><td class="mono">${u.username}</td><td>${u.email || '-'}</td>
-            <td>${u.role}</td><td>${u.host_count} / ${u.max_hosts}</td>
+            <td>${u.id}</td><td class="mono">${esc(u.username)}</td><td>${esc(u.email || '-')}</td>
+            <td>${esc(u.role)}</td><td>${u.host_count} / ${u.max_hosts}</td>
             <td>${u.is_active ? 'Hoạt động' : 'Đã khóa'}</td><td>${btn}</td>
           `;
           ub.appendChild(tr);
         }
+      } else {
+        document.getElementById('adminStatsCard').style.display = 'none';
+        document.getElementById('navAdmin').style.display = 'none';
+      }
+
+      if (currentView === 'detail' && currentHost) {
+        renderDetail(currentHost.hostname);
       }
     }
+
+    function applyHashRoute() {
+      const h = location.hash || '';
+      if (h.startsWith('#/host/')) {
+        const name = decodeURIComponent(h.slice(7));
+        if (dashData.hosts.some(x => x.hostname === name)) {
+          switchView('detail', name);
+          return;
+        }
+      } else if (h === '#/logs') {
+        switchView('logs');
+        return;
+      } else if (h === '#/admin' && appInfo.user?.role === 'admin') {
+        switchView('admin');
+        return;
+      }
+      switchView('list');
+    }
+
+    window.addEventListener('hashchange', applyHashRoute);
 
     async function init() {
       const { data } = await api('/api/me');
       appInfo = data;
       document.getElementById('domainBadge').textContent = 'Domain: ' + data.domain;
-      document.getElementById('guideIp').textContent = data.public_ip;
-      document.getElementById('guideDomain').textContent = 'nha1.' + data.domain;
+      const sel = document.getElementById('hDomainSelect');
+      sel.innerHTML = `<option value="${esc(data.domain)}">.${esc(data.domain)}</option>`;
+      updatePreview();
 
       if (!data.user) {
         document.getElementById('authSection').style.display = 'block';
@@ -310,10 +778,11 @@ HTML_PORTAL = """<!doctype html>
       } else {
         document.getElementById('authSection').style.display = 'none';
         document.getElementById('appSection').style.display = 'block';
-        document.getElementById('userBadge').style.display = 'inline-block';
+        document.getElementById('userBadge').style.display = 'inline-flex';
         document.getElementById('userBadge').textContent = `${data.user.username} (${data.user.role})`;
         document.getElementById('btnLogout').style.display = 'inline-block';
         await loadDashboard();
+        applyHashRoute();
       }
     }
 

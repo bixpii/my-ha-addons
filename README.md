@@ -7,6 +7,7 @@ Kho Add-on cá nhân dùng cho **Home Assistant OS (HAOS)** và **Home Assistant
 | Add-on | Mô tả | Kiến trúc |
 | :--- | :--- | :--- |
 | **[tvheadend](./tvheadend)** | Máy chủ phát & ghi hình truyền hình (IPTV, RTSP, USB DVB-T2, `/dev/dri`), lưu ghi hình vào `/media/tvheadend` | `aarch64`, `amd64` |
+| **[vinaddns](./vinaddns)** | Hệ thống DDNS Server tự chủ (Web Portal, Admin, DNS bẻ lái No-IP/DynDNS cho Router) | `aarch64`, `amd64` |
 
 ## Hướng dẫn thêm vào Home Assistant
 1. Trên Home Assistant, vào **Settings → Add-ons → Add-on Store**.

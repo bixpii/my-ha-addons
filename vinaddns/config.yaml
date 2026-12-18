@@ -1,0 +1,32 @@
+name: VinaDDNS Server
+version: "1.0.0"
+slug: vinaddns
+description: Hệ thống DDNS Server tự chủ (Web Portal, Admin, DNS bẻ lái No-IP/DynDNS cho Router nhà mạng)
+arch:
+  - aarch64
+  - amd64
+init: false
+startup: services
+boot: auto
+ports:
+  53/udp: 53
+  53/tcp: 53
+  80/tcp: 80
+ports_description:
+  53/udp: VinaDDNS DNS (UDP)
+  53/tcp: VinaDDNS DNS (TCP)
+  80/tcp: VinaDDNS Web Portal & DynDNS2 (/nic/update)
+options:
+  ddns_domain: "ddns.bixpii.com"
+  public_ip: "129.221.183.197"
+  upstream_dns: "1.1.1.1"
+  allow_forward: true
+  admin_user: "admin"
+  admin_pass: "Yan@123456"
+schema:
+  ddns_domain: str
+  public_ip: str
+  upstream_dns: str
+  allow_forward: bool
+  admin_user: str
+  admin_pass: str
